@@ -2,7 +2,12 @@ figma.showUI(__html__, { width: 260, height: 180 });
 
 figma.ui.onmessage = async (msg) => {
   if (msg.type === 'search') {
-    const searchText = msg.text.toLowerCase();
+    const searchTerms = msg.text.split(',').map(term => term.trim().toLowerCase()).filter(term => term.length > 0);
+    
+    if (searchTerms.length === 0) {
+      figma.notify("Please enter search terms");
+      return;
+    }
     
     // Check if anything is selected
     if (figma.currentPage.selection.length === 0) {
@@ -19,22 +24,33 @@ figma.ui.onmessage = async (msg) => {
         // If a whole component is selected, find all variants with matching names
         const componentSet = node.parent;
         if (componentSet && componentSet.type === 'COMPONENT_SET') {
-          const matchingVariants = componentSet.children.filter(child => 
-            child.name.toLowerCase().includes(searchText)
-          );
+          const matchingVariants = componentSet.children.filter(child => {
+            const variantName = child.name.toLowerCase();
+            // Check if variant name contains ALL search terms
+            return searchTerms.every(term => variantName.includes(term));
+          });
           nodesToSelect.push(...matchingVariants);
         }
-      } else if (node.parent && node.parent.type === 'COMPONENT') {
-        // If a layer within a variant is selected, check if the variant name matches
-        const variant = node.parent;
-        if (variant.name.toLowerCase().includes(searchText)) {
-          nodesToSelect.push(node);
+      } else {
+        // For any other node type, find its parent variant
+        let parentVariant = null;
+        let currentNode = node;
+        
+        // Walk up the hierarchy to find the parent variant
+        while (currentNode && currentNode.type !== 'COMPONENT') {
+          currentNode = currentNode.parent;
         }
-      } else if (node.parent && node.parent.parent && node.parent.parent.type === 'COMPONENT') {
-        // Handle nested layers within variants
-        const variant = node.parent.parent;
-        if (variant.name.toLowerCase().includes(searchText)) {
-          nodesToSelect.push(node);
+        
+        if (currentNode && currentNode.type === 'COMPONENT') {
+          parentVariant = currentNode;
+        }
+        
+        // If we found a parent variant and its name contains ALL search terms, keep this node
+        if (parentVariant) {
+          const variantName = parentVariant.name.toLowerCase();
+          if (searchTerms.every(term => variantName.includes(term))) {
+            nodesToSelect.push(node);
+          }
         }
       }
     }
@@ -44,7 +60,7 @@ figma.ui.onmessage = async (msg) => {
       figma.currentPage.selection = nodesToSelect;
       figma.notify(`Selected ${nodesToSelect.length} matching item(s)`);
     } else {
-      figma.notify(`No variants found matching "${msg.text}"`);
+      figma.notify(`No variants found matching all terms: "${searchTerms.join(', ')}"`);
     }
   }
 };
