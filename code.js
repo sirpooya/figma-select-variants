@@ -1,4 +1,4 @@
-figma.showUI(__html__, { width: 340, height: 280 });
+figma.showUI(__html__, { width: 260, height: 180 });
 
 figma.ui.onmessage = async (msg) => {
   if (msg.type === 'search') {
