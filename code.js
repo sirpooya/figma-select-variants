@@ -1,8 +1,13 @@
-figma.showUI(__html__, { width: 230, height: 160 });
+figma.showUI(__html__, { width: 230, height: 190 });
+
+function escapeRegExp(string) {
+  return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
 
 figma.ui.onmessage = async (msg) => {
   if (msg.type === 'search') {
     const searchTerms = msg.text.split(',').map(term => term.trim().toLowerCase()).filter(term => term.length > 0);
+    const matchExact = !!msg.matchExact;
     
     if (searchTerms.length === 0) {
       figma.notify("Please enter search terms");
@@ -26,8 +31,15 @@ figma.ui.onmessage = async (msg) => {
         if (componentSet && componentSet.type === 'COMPONENT_SET') {
           const matchingVariants = componentSet.children.filter(child => {
             const variantName = child.name.toLowerCase();
-            // Check if variant name contains ALL search terms
-            return searchTerms.every(term => variantName.includes(term));
+            // Check if variant name matches ALL search terms
+            return searchTerms.every(term => {
+              if (matchExact) {
+                const regex = new RegExp(`\\b${escapeRegExp(term)}\\b`, 'i');
+                return regex.test(variantName);
+              } else {
+                return variantName.includes(term);
+              }
+            });
           });
           nodesToSelect.push(...matchingVariants);
         }
@@ -45,10 +57,19 @@ figma.ui.onmessage = async (msg) => {
           parentVariant = currentNode;
         }
         
-        // If we found a parent variant and its name contains ALL search terms, keep this node
+        // If we found a parent variant and its name matches ALL search terms, keep this node
         if (parentVariant) {
           const variantName = parentVariant.name.toLowerCase();
-          if (searchTerms.every(term => variantName.includes(term))) {
+          const matchesAllTerms = searchTerms.every(term => {
+            if (matchExact) {
+              const regex = new RegExp(`\\b${escapeRegExp(term)}\\b`, 'i');
+              return regex.test(variantName);
+            } else {
+              return variantName.includes(term);
+            }
+          });
+
+          if (matchesAllTerms) {
             nodesToSelect.push(node);
           }
         }
