@@ -1,11 +1,16 @@
 {
   "name": "Smart Select Variants",
-  "id": "smart-select-variants",
+  "id": "1674121191671926203",
   "api": "1.0.0",
   "main": "code.js",
   "ui": "ui.html",
-  "editorType": ["figma"],
+  "editorType": [
+    "figma"
+  ],
+  "documentAccess": "dynamic-page",
   "networkAccess": {
-    "allowedDomains": ["none"]
+    "allowedDomains": [
+      "none"
+    ]
   }
 }
