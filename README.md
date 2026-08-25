@@ -1,6 +1,6 @@
 # Multiselect Filter - Figma Plugin
 
-Filter a Figma selection down to the variants you care about, using dropdowns built
+Filter a Figma selection down to the variants you care about, using controls built
 from the component set's real variant properties. No naming conventions to memorise,
 no search syntax to type.
 
@@ -12,12 +12,12 @@ you pick, and keep editing.
 
 1. Select a component set, or select layers inside its variants.
 2. Run the plugin. It reads the variant properties off the parent component set and
-   renders one dropdown per property.
+   renders one control per property.
 3. Pick values. The selection updates live to only the matching layers or variants.
 
 ### Multi-select and logic
 
-Each dropdown is multi-select and defaults to **Any**.
+Every control is multi-select and defaults to **Any**.
 
 - Within one property the values are OR: `Size = MD, LG`.
 - Across properties they are AND: `Size = MD, LG` **and** `Style = Accent`.
@@ -25,20 +25,23 @@ Each dropdown is multi-select and defaults to **Any**.
 ### Controls
 
 A property with six values or fewer renders as a segmented control, so the values
-are one click away, wrapping to a second row when they get too narrow. Anything
-longer renders as a dropdown. Both are multi-select.
+are one click away. The segments are laid out on a balanced grid, so a row that
+would overflow splits evenly (five values become 3+2, never 4+1) instead of leaving
+a lone value stranded on its own row.
 
-Values that would yield nothing given the other active filters are dimmed. The footer
-shows `matched of total`.
+Anything longer renders as a dropdown: a floating menu that overlays the panel,
+dismissed by clicking outside or pressing Escape. It stays open while you tick
+several values, and flips above the trigger when there is no room below.
+
+Values that would match nothing given the other active filters are dimmed.
 
 ### The filter base
 
 The plugin snapshots your selection as the **base** it filters from. Filtering does
-not shrink that base, so you can widen a dropdown back out and get the items back.
+not shrink that base, so you can widen a control back out and get the items back.
 
 The base is re-taken whenever you change the selection by hand on canvas, and never
-when the plugin changes it itself. **Reset** clears the filters and re-takes the base
-from the current selection.
+when the plugin changes it itself.
 
 ### Selection scenarios
 
@@ -50,14 +53,21 @@ from the current selection.
 
 ### Name contains
 
-An optional field at the bottom filters on the variant's full name, comma separated,
-AND logic. It is an escape hatch for anything not expressible as a variant property.
+The field at the top filters on the variant's full name, comma separated, AND logic.
+It is an escape hatch for anything not expressible as a variant property.
 
 ## Multiple component sets
 
 If the selection spans more than one component set, the properties are unioned. A
 property marked with `*` does not exist on every set involved, and filtering on it
 excludes items from the sets that lack it.
+
+## Panel size
+
+The height always fits the content, capped at 420px so a long property list cannot
+balloon the window; past that the panel scrolls. The width is user-resizable by
+dragging the right edge (220 to 480px) with no visible grip, and the dragged width
+persists as the content changes.
 
 ## Installation
 
@@ -71,7 +81,7 @@ excludes items from the sets that lack it.
 figma-select-variants/
 ├── manifest.json   # Plugin configuration
 ├── code.js         # Sandbox: reads variant properties, filters, applies selection
-├── ui.html         # Panel: dropdowns, counts, name filter
+├── ui.html         # Panel: name filter, property controls
 ├── CLAUDE.md       # Notes for working on this repo
 └── README.md       # This file
 ```
@@ -83,6 +93,8 @@ figma-select-variants/
   plugin keeps working regardless of which accessor Figma deprecates next.
 - A variant is identified as a `COMPONENT` whose direct parent is a `COMPONENT_SET`,
   which correctly skips plain components nested inside a variant.
+- Plugin-driven selection changes are told apart from the user's by comparing
+  selection ids, so filtering never clobbers the base it filters from.
 - Vanilla JS, no build step.
 
 ## License
