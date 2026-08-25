@@ -24,8 +24,9 @@ Each dropdown is multi-select and defaults to **Any**.
 
 ### Controls
 
-A property with three values or fewer renders as a segmented control, so the values
-are one click away. Anything longer renders as a dropdown. Both are multi-select.
+A property with six values or fewer renders as a segmented control, so the values
+are one click away, wrapping to a second row when they get too narrow. Anything
+longer renders as a dropdown. Both are multi-select.
 
 Values that would yield nothing given the other active filters are dimmed. The footer
 shows `matched of total`.

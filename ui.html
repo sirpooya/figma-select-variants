@@ -15,17 +15,44 @@
 
     * { box-sizing: border-box; }
 
-    body {
-      font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    html, body {
+      height: 100%;
       margin: 0;
       padding: 0;
+      overflow: hidden; /* #scroll owns scrolling; this just prevents a double bar */
       background: var(--bg);
+    }
+
+    body {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       color: var(--text);
       font-size: 11px;
       line-height: 1.4;
     }
 
+    /* The window is sized to fit content up to a cap (see code.js); anything
+       taller than the cap, or a window the user has shrunk by hand, scrolls
+       here instead of being clipped. */
+    #scroll {
+      height: 100%;
+      overflow-y: auto;
+    }
+
     #root { padding: 12px; }
+
+    /* Invisible corner drag target: makes the window user-resizable without a
+       visible grip icon. Figma has no native resizable-window flag, so this
+       hit area is what actually drives figma.ui.resize on drag. */
+    #resize-handle {
+      position: fixed;
+      right: 0;
+      bottom: 0;
+      width: 14px;
+      height: 14px;
+      cursor: nwse-resize;
+      background: transparent;
+      z-index: 20;
+    }
 
     .summary { color: var(--text-secondary); margin-bottom: 10px; }
 
@@ -41,15 +68,17 @@
     /* Segmented control, used when a property has few values ---------------- */
 
     .seg {
-      display: flex;
+      display: grid;
       gap: 2px;
       padding: 2px;
       background: var(--bg-secondary);
       border-radius: 5px;
     }
 
+    /* Column count is set inline per property (see balancedColumns), so a row
+       that would otherwise overflow splits into evenly filled rows instead of
+       wrapping and leaving a lone item stranded on its own row. */
     .seg-item {
-      flex: 1 1 0;
       min-width: 0;
       padding: 5px 4px;
       text-align: center;
@@ -215,12 +244,15 @@
   </style>
 </head>
 <body>
-  <div id="root"></div>
+  <div id="scroll">
+    <div id="root"></div>
+  </div>
+  <div id="resize-handle"></div>
 
   <script>
     // A property with this many values or fewer is rendered as a segmented
     // control instead of a dropdown.
-    var SEGMENTED_MAX = 3;
+    var SEGMENTED_MAX = 6;
 
     var schema = [];
     var filters = {};      // { propName: [value, ...] }, empty means Any
@@ -238,6 +270,12 @@
     var backdrop = null;
 
     var root = document.getElementById('root');
+    var scroll = document.getElementById('scroll');
+
+    // Once the user drags the corner, their size sticks (no snapping back to
+    // the content-fit height on every render); a new base selection clears it
+    // so the window re-fits the new content by default.
+    var manualSize = false;
 
     function post(message) { parent.postMessage({ pluginMessage: message }, '*'); }
     function sendFilter() { post({ type: 'filter', filters: filters, nameQuery: nameQuery }); }
@@ -275,11 +313,22 @@
 
     // -- rows ---------------------------------------------------------------
 
+    // Splits `count` items into the fewest rows of at most `maxPerRow`, then
+    // spreads them evenly across those rows so the last row is never a lone
+    // straggler (5 items -> 3+2, never 4+1).
+    function balancedColumns(count, maxPerRow) {
+      var rows = Math.ceil(count / maxPerRow);
+      return Math.ceil(count / rows);
+    }
+
     function segmentedRow(prop, counts) {
       var wrap = el('div', 'prop');
       wrap.appendChild(el('div', 'prop-label', prop.name + (prop.partial ? ' *' : '')));
 
       var seg = el('div', 'seg');
+      var cols = balancedColumns(prop.values.length + 1, 4);
+      seg.style.gridTemplateColumns = 'repeat(' + cols + ', 1fr)';
+
       var any = el('div', 'seg-item' + (selectedFor(prop.name).length === 0 ? ' on' : ''), 'Any');
       any.onclick = function () { clearValue(prop.name); };
       seg.appendChild(any);
@@ -365,10 +414,10 @@
       menu.style.left = (rect.left + window.scrollX) + 'px';
       menu.style.top = (rect.bottom + window.scrollY + 3) + 'px';
 
-      // The panel can grow to fit the menu; if it would overflow even the
-      // maximum window height, flip it above the trigger instead.
+      // The panel can grow to fit the menu (up to the height cap in code.js);
+      // if it still wouldn't fit the actual window, flip it above the trigger.
       var below = rect.bottom + window.scrollY + 3 + menu.offsetHeight + 12;
-      if (below > 560 && rect.top - menu.offsetHeight - 3 > 0) {
+      if (below > window.innerHeight && rect.top - menu.offsetHeight - 3 > 0) {
         menu.style.top = (rect.top + window.scrollY - menu.offsetHeight - 3) + 'px';
       }
     }
@@ -431,6 +480,7 @@
     }
 
     function syncHeight() {
+      if (manualSize) return; // the user's drag wins until the next base selection
       var height = root.offsetHeight + 24;
       if (menu) {
         var needed = menu.offsetTop + menu.offsetHeight + 12;
@@ -442,6 +492,35 @@
     document.addEventListener('keydown', function (event) {
       if (event.key === 'Escape' && openProp) { openProp = null; render(); }
     });
+
+    // -- manual resize --------------------------------------------------------
+
+    (function () {
+      var MIN_W = 220, MAX_W = 480, MIN_H = 160, MAX_H = 720;
+      var handle = document.getElementById('resize-handle');
+      var dragging = false, startX, startY, startW, startH;
+
+      handle.addEventListener('pointerdown', function (event) {
+        dragging = true;
+        startX = event.clientX;
+        startY = event.clientY;
+        startW = window.innerWidth;
+        startH = window.innerHeight;
+        handle.setPointerCapture(event.pointerId);
+        event.preventDefault();
+      });
+
+      handle.addEventListener('pointermove', function (event) {
+        if (!dragging) return;
+        manualSize = true;
+        var width = Math.max(MIN_W, Math.min(MAX_W, Math.round(startW + (event.clientX - startX))));
+        var height = Math.max(MIN_H, Math.min(MAX_H, Math.round(startH + (event.clientY - startY))));
+        post({ type: 'resize', width: width, height: height, manual: true });
+      });
+
+      handle.addEventListener('pointerup', function () { dragging = false; });
+      handle.addEventListener('pointercancel', function () { dragging = false; });
+    })();
 
     onmessage = function (event) {
       var msg = event.data.pluginMessage;
@@ -455,6 +534,7 @@
         filters = {};
         nameQuery = '';
         openProp = null;
+        manualSize = false; // a new base selection re-fits the window to its content
         render();
         return;
       }

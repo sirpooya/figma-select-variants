@@ -17,6 +17,8 @@ let propertySchema = [];
 let lastAppliedIds = '';
 let currentFilters = {};
 let currentNameQuery = '';
+let lastWidth = 268;
+let lastHeight = 320;
 
 // ---------------------------------------------------------------------------
 // Variant helpers
@@ -302,8 +304,18 @@ figma.ui.onmessage = function (msg) {
   }
 
   if (msg.type === 'resize') {
-    const height = Math.max(160, Math.min(560, Math.round(msg.height)));
-    figma.ui.resize(268, height);
+    // Content-driven auto-fit is capped tighter than a manual drag: a
+    // property list should never balloon the window just because a
+    // component set has a lot of variants, but a user who deliberately
+    // resizes gets more headroom to work with.
+    const maxHeight = msg.manual ? 720 : 560;
+    const width = msg.width
+      ? Math.max(220, Math.min(480, Math.round(msg.width)))
+      : lastWidth;
+    const height = Math.max(160, Math.min(maxHeight, Math.round(msg.height)));
+    lastWidth = width;
+    lastHeight = height;
+    figma.ui.resize(width, height);
     return;
   }
 
