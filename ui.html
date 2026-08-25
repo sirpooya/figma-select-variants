@@ -40,16 +40,16 @@
 
     #root { padding: 12px; }
 
-    /* Invisible corner drag target: makes the window user-resizable without a
-       visible grip icon. Figma has no native resizable-window flag, so this
-       hit area is what actually drives figma.ui.resize on drag. */
+    /* Invisible right-edge drag target: makes the window width user-resizable
+       without a visible grip icon. Height is not draggable, it always
+       auto-fits the content. */
     #resize-handle {
       position: fixed;
+      top: 0;
       right: 0;
-      bottom: 0;
-      width: 14px;
-      height: 14px;
-      cursor: nwse-resize;
+      width: 6px;
+      height: 100%;
+      cursor: ew-resize;
       background: transparent;
       z-index: 20;
     }
@@ -203,7 +203,7 @@
     input[type="text"] {
       width: 100%;
       padding: 6px 8px;
-      margin-top: 4px;
+      margin-bottom: 14px;
       border: 1px solid var(--border);
       border-radius: 5px;
       font-size: 11px;
@@ -214,33 +214,6 @@
 
     input[type="text"]::placeholder { color: var(--text-secondary); opacity: 0.7; }
     input[type="text"]:focus { outline: none; border-color: var(--accent); }
-
-    /* Footer ---------------------------------------------------------------- */
-
-    .footer {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-top: 12px;
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
-    }
-
-    .count { flex: 1; font-weight: 500; font-variant-numeric: tabular-nums; }
-    .count.zero { color: var(--text-secondary); font-weight: 400; }
-
-    .reset {
-      padding: 5px 10px;
-      background: transparent;
-      color: var(--text-secondary);
-      border: 1px solid var(--border);
-      border-radius: 5px;
-      font-size: 11px;
-      font-family: inherit;
-      cursor: pointer;
-    }
-
-    .reset:hover { background: var(--bg-hover); color: var(--text); }
   </style>
 </head>
 <body>
@@ -272,10 +245,9 @@
     var root = document.getElementById('root');
     var scroll = document.getElementById('scroll');
 
-    // Once the user drags the corner, their size sticks (no snapping back to
-    // the content-fit height on every render); a new base selection clears it
-    // so the window re-fits the new content by default.
-    var manualSize = false;
+    // Last content-fit height, reused when a width drag needs to send a height
+    // alongside the new width.
+    var lastContentHeight = 0;
 
     function post(message) { parent.postMessage({ pluginMessage: message }, '*'); }
     function sendFilter() { post({ type: 'filter', filters: filters, nameQuery: nameQuery }); }
@@ -441,8 +413,20 @@
         return;
       }
 
-      var setsLabel = setCount > 1 ? setCount + ' component sets' : '1 component set';
-      root.appendChild(el('div', 'summary', total + ' in selection, ' + setsLabel));
+      var input = el('input');
+      input.type = 'text';
+      input.placeholder = 'Name contains (comma separated)';
+      input.value = nameQuery;
+      input.spellcheck = false;
+      input.autocomplete = 'off';
+      input.autocapitalize = 'off';
+      input.setAttribute('autocorrect', 'off');
+      input.oninput = function () {
+        nameQuery = input.value;
+        clearTimeout(nameDebounce);
+        nameDebounce = setTimeout(sendFilter, 220);
+      };
+      root.appendChild(input);
 
       schema.forEach(function (prop) {
         var counts = facets[prop.name] || {};
@@ -451,41 +435,19 @@
           : dropdownRow(prop));
       });
 
-      var input = el('input');
-      input.type = 'text';
-      input.placeholder = 'Name contains (comma separated)';
-      input.value = nameQuery;
-      input.oninput = function () {
-        nameQuery = input.value;
-        clearTimeout(nameDebounce);
-        nameDebounce = setTimeout(sendFilter, 220);
-      };
-      root.appendChild(input);
-
-      var footer = el('div', 'footer');
-      footer.appendChild(el('div', 'count' + (matchCount === 0 ? ' zero' : ''), matchCount + ' of ' + total + ' selected'));
-      var reset = el('button', 'reset', 'Reset');
-      reset.onclick = function () {
-        filters = {};
-        nameQuery = '';
-        openProp = null;
-        render();
-        post({ type: 'rebase' });
-      };
-      footer.appendChild(reset);
-      root.appendChild(footer);
-
       syncMenu();
       syncHeight();
     }
 
     function syncHeight() {
-      if (manualSize) return; // the user's drag wins until the next base selection
-      var height = root.offsetHeight + 24;
+      // #root's own 12px padding is already inside this measurement, so nothing
+      // gets added on top of it; doing so left dead space at the bottom.
+      var height = Math.ceil(root.getBoundingClientRect().height);
       if (menu) {
         var needed = menu.offsetTop + menu.offsetHeight + 12;
         if (needed > height) height = needed;
       }
+      lastContentHeight = height;
       post({ type: 'resize', height: height });
     }
 
@@ -495,27 +457,25 @@
 
     // -- manual resize --------------------------------------------------------
 
+    // Width is the only user-resizable dimension; height always auto-fits the
+    // content, so a drag only reports a new width and lets syncHeight follow.
     (function () {
-      var MIN_W = 220, MAX_W = 480, MIN_H = 160, MAX_H = 720;
+      var MIN_W = 220, MAX_W = 480;
       var handle = document.getElementById('resize-handle');
-      var dragging = false, startX, startY, startW, startH;
+      var dragging = false, startX, startW;
 
       handle.addEventListener('pointerdown', function (event) {
         dragging = true;
         startX = event.clientX;
-        startY = event.clientY;
         startW = window.innerWidth;
-        startH = window.innerHeight;
         handle.setPointerCapture(event.pointerId);
         event.preventDefault();
       });
 
       handle.addEventListener('pointermove', function (event) {
         if (!dragging) return;
-        manualSize = true;
         var width = Math.max(MIN_W, Math.min(MAX_W, Math.round(startW + (event.clientX - startX))));
-        var height = Math.max(MIN_H, Math.min(MAX_H, Math.round(startH + (event.clientY - startY))));
-        post({ type: 'resize', width: width, height: height, manual: true });
+        post({ type: 'resize', width: width, height: lastContentHeight, manual: true });
       });
 
       handle.addEventListener('pointerup', function () { dragging = false; });
@@ -534,7 +494,6 @@
         filters = {};
         nameQuery = '';
         openProp = null;
-        manualSize = false; // a new base selection re-fits the window to its content
         render();
         return;
       }

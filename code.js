@@ -1,4 +1,4 @@
-// Variant Filter
+// Variant Multiselect Filter
 // Reads the real variant properties off the parent component set and filters the
 // current selection down to the layers whose parent variant matches.
 
@@ -304,15 +304,13 @@ figma.ui.onmessage = function (msg) {
   }
 
   if (msg.type === 'resize') {
-    // Content-driven auto-fit is capped tighter than a manual drag: a
-    // property list should never balloon the window just because a
-    // component set has a lot of variants, but a user who deliberately
-    // resizes gets more headroom to work with.
-    const maxHeight = msg.manual ? 720 : 560;
+    // Height always follows the content: no floor, so the window shrinks to
+    // whatever it actually needs, capped at 420 so a long property list can't
+    // balloon it. Only the width is user-draggable.
     const width = msg.width
       ? Math.max(220, Math.min(480, Math.round(msg.width)))
       : lastWidth;
-    const height = Math.max(160, Math.min(maxHeight, Math.round(msg.height)));
+    const height = Math.min(420, Math.round(msg.height));
     lastWidth = width;
     lastHeight = height;
     figma.ui.resize(width, height);
