@@ -1,4 +1,4 @@
-// Variant Multiselect Filter
+// Multiselect Filter
 // Reads the real variant properties off the parent component set and filters the
 // current selection down to the layers whose parent variant matches.
 

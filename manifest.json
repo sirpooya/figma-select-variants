@@ -1,6 +1,6 @@
 {
-  "name": "Variant Multiselect Filter",
-  "id": "variant-multiselect-filter",
+  "name": "Multiselect Filter",
+  "id": "multiselect-filter",
   "api": "1.0.0",
   "main": "code.js",
   "ui": "ui.html",

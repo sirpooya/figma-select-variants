@@ -1,4 +1,4 @@
-# Variant Multiselect Filter - Figma Plugin
+# Multiselect Filter - Figma Plugin
 
 Filter a Figma selection down to the variants you care about, using dropdowns built
 from the component set's real variant properties. No naming conventions to memorise,
