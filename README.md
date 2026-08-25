@@ -1,12 +1,12 @@
-# Multiselect Filter - Figma Plugin
+# Smart Select Variants - Figma Plugin
 
-Filter a Figma selection down to the variants you care about, using controls built
-from the component set's real variant properties. No naming conventions to memorise,
-no search syntax to type.
+Select and filter variants by their real component properties, using controls built
+from the component set itself. No naming conventions to memorise, no search syntax
+to type.
 
-Built for the Multi-Edit Variants workflow: select the same layer across every
-variant, then narrow that selection to only the variants matching the properties
-you pick, and keep editing.
+Built for the Multi-Edit Variants workflow: pick one layer and the plugin selects its
+counterpart in every variant, then narrow that down to only the variants matching the
+properties you choose, and keep editing.
 
 ## How it works
 
@@ -25,15 +25,25 @@ Every control is multi-select and defaults to **Any**.
 ### Controls
 
 A property with six values or fewer renders as a segmented control, so the values
-are one click away. The segments are laid out on a balanced grid, so a row that
-would overflow splits evenly (five values become 3+2, never 4+1) instead of leaving
-a lone value stranded on its own row.
+are one click away. Every segment is the same fixed width, in every row, so the
+controls line up down the panel instead of stretching to fill each row. A row never
+wraps: when the values stop fitting it scrolls sideways.
 
 Anything longer renders as a dropdown: a floating menu that overlays the panel,
 dismissed by clicking outside or pressing Escape. It stays open while you tick
 several values, and flips above the trigger when there is no room below.
 
 Values that would match nothing given the other active filters are dimmed.
+
+### Multi-edit selection
+
+Select one layer inside a single variant and the plugin expands the selection to the
+matching layer in every other variant of the set, which is what you would have got
+from Figma's Multi-Edit Variants. Counterparts are matched the way Figma matches them,
+by identical layer name at an identical nesting position, so a renamed layer in one
+variant is left out.
+
+If your selection already spans several variants, it is used as-is.
 
 ### The filter base
 
@@ -50,11 +60,6 @@ when the plugin changes it itself.
 | A component set | The matching variants inside it |
 | Layers inside variants | The layers whose parent variant matches |
 | Nothing relevant | Nothing, with a hint in the panel |
-
-### Name contains
-
-The field at the top filters on the variant's full name, comma separated, AND logic.
-It is an escape hatch for anything not expressible as a variant property.
 
 ## Multiple component sets
 
@@ -81,7 +86,7 @@ persists as the content changes.
 figma-select-variants/
 ├── manifest.json   # Plugin configuration
 ├── code.js         # Sandbox: reads variant properties, filters, applies selection
-├── ui.html         # Panel: name filter, property controls
+├── ui.html         # Panel: property controls
 ├── CLAUDE.md       # Notes for working on this repo
 └── README.md       # This file
 ```

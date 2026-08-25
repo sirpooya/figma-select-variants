@@ -1,4 +1,4 @@
-// Multiselect Filter
+// Smart Select Variants
 // Reads the real variant properties off the parent component set and filters the
 // current selection down to the layers whose parent variant matches.
 
@@ -100,9 +100,66 @@ function getSetDefinitions(componentSet) {
 // Base selection
 // ---------------------------------------------------------------------------
 
+// The child-index path from a variant down to one of its descendants, paired
+// with each step's layer name. Figma's own multi-edit borrows Smart Animate's
+// matching rules, which key on an identical layer name at an identical nesting
+// position, so this is the same shape of identity.
+function pathFromVariant(node, variant) {
+  const path = [];
+  let current = node;
+  while (current && current !== variant) {
+    const parent = current.parent;
+    if (!parent) return null;
+    path.unshift({ index: parent.children.indexOf(current), name: current.name });
+    current = parent;
+  }
+  return current === variant ? path : null;
+}
+
+// Walk the same path inside another variant, requiring the layer name to match
+// at every step. A name mismatch means the layers aren't counterparts.
+function nodeAtPath(variant, path) {
+  let current = variant;
+  for (const step of path) {
+    if (!current.children || step.index >= current.children.length) return null;
+    const next = current.children[step.index];
+    if (!next || next.name !== step.name) return null;
+    current = next;
+  }
+  return current;
+}
+
+// Given one selected layer, return its counterpart in every variant of the set
+// (including itself), the way multi-edit would have selected them.
+function counterpartsAcrossVariants(node, variant) {
+  const set = variant.parent;
+  const path = pathFromVariant(node, variant);
+  if (!path || path.length === 0) return [{ node: node, variant: variant }];
+
+  const found = [];
+  for (const sibling of set.children) {
+    if (sibling.type !== 'COMPONENT') continue;
+    const match = sibling === variant ? node : nodeAtPath(sibling, path);
+    if (match) found.push({ node: match, variant: sibling });
+  }
+  return found;
+}
+
 function buildBase() {
   const entries = [];
   const seen = {};
+
+  // Whether the user's selection already spans several variants of the same
+  // set. If it does they're driving multi-edit themselves and the selection is
+  // taken as-is; if not, a single layer is expanded to its counterparts.
+  const variantsPerSet = {};
+  for (const node of figma.currentPage.selection) {
+    const variant = findVariantAncestor(node);
+    if (!variant || node === variant) continue;
+    const setId = variant.parent.id;
+    if (!variantsPerSet[setId]) variantsPerSet[setId] = {};
+    variantsPerSet[setId][variant.id] = true;
+  }
 
   for (const node of figma.currentPage.selection) {
     if (node.type === 'COMPONENT_SET') {
@@ -116,9 +173,26 @@ function buildBase() {
     }
 
     const variant = findVariantAncestor(node);
-    if (!variant || seen[node.id]) continue;
-    seen[node.id] = true;
-    entries.push({ node: node, variant: variant, set: variant.parent, props: getVariantProps(variant) });
+    if (!variant) continue;
+
+    // A layer inside a variant, selected on its own: expand to the matching
+    // layer in every sibling variant so filtering has something to narrow.
+    const spread = variantsPerSet[variant.parent.id] || {};
+    const alreadyMultiEdit = Object.keys(spread).length > 1;
+    const group = (node !== variant && !alreadyMultiEdit)
+      ? counterpartsAcrossVariants(node, variant)
+      : [{ node: node, variant: variant }];
+
+    for (const item of group) {
+      if (seen[item.node.id]) continue;
+      seen[item.node.id] = true;
+      entries.push({
+        node: item.node,
+        variant: item.variant,
+        set: item.variant.parent,
+        props: getVariantProps(item.variant)
+      });
+    }
   }
 
   baseEntries = entries;
@@ -278,6 +352,14 @@ function refresh() {
   currentNameQuery = '';
   sendSchema();
   sendStats(baseEntries);
+
+  // The base can be wider than what the user selected (a single layer expands
+  // to its counterpart in every variant), so push it to the canvas right away.
+  // Without this the expansion stays invisible until a filter is touched.
+  const baseNodes = baseEntries.map(function (e) { return e.node; });
+  if (baseNodes.length > 0 && currentSelectionIds() !== baseNodes.map(function (n) { return n.id; }).join(',')) {
+    applySelection(baseNodes);
+  }
 }
 
 figma.on('selectionchange', function () {

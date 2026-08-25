@@ -59,6 +59,22 @@ when they match. Do not replace this with a boolean "ignore next event" flag: if
 skips the event because the selection is unchanged, the flag stays set and swallows the
 user's next real change.
 
+## Multi-edit counterpart expansion
+
+Selecting a single layer inside one variant expands the base to that layer's
+counterpart in every sibling variant, so there is something to filter. This mirrors
+what Figma's own Multi-Edit Variants would have selected.
+
+There is **no Plugin API for toggling multi-edit mode** (`figma.mode` and
+`figma.editorType` are both read-only), so the plugin reproduces the selection rather
+than driving the feature. Figma's multi-edit borrows Smart Animate's matching rules,
+which key on an identical layer *name* at an identical nesting *position* - so
+`pathFromVariant`/`nodeAtPath` walk the child-index path and require the name to match
+at every step. A renamed layer in one variant correctly drops out.
+
+The expansion is skipped when the selection already spans several variants of the same
+set: the user is driving multi-edit themselves and their selection is taken as-is.
+
 ## Figma API notes
 
 - A **variant** is a `COMPONENT` whose *direct parent* is a `COMPONENT_SET`.
@@ -83,6 +99,11 @@ user's next real change.
 - A property with `SEGMENTED_MAX` values or fewer renders as a segmented control,
   anything longer as a dropdown. Do not show per-value match counts: the facet numbers
   are only there to dim values that would match nothing.
+- Segments are one fixed width (`flex: 0 0 58px`) in every row, never stretched to fill
+  the row. Equal widths across the whole panel are the point: do not swap this for
+  `flex: 1 1 0`, which makes a 2-value row's segments twice as wide as a 5-value row's.
+  Rows never wrap; when the values stop fitting the row scrolls sideways.
+- The selected state uses `--figma-color-bg-inverse` (dark neutral), not the blue accent.
 - Width is fixed at 268. Height is driven by the UI measuring `#root` and posting
   `resize`, clamped in `code.js`.
 

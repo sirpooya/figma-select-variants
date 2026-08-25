@@ -67,20 +67,47 @@
 
     /* Segmented control, used when a property has few values ---------------- */
 
+    /* Always a single row. Once the values stop fitting, the row scrolls
+       sideways rather than wrapping.
+
+       Inline-flex so a short track hugs its segments instead of painting a
+       full-width bar behind a couple of items. A row that overflows gets the
+       .scrolls class, switching to a full-width track so the segment widths
+       (a fraction of the track) resolve against the panel, not against a
+       shrink-wrapped box. */
     .seg {
-      display: grid;
+      display: inline-flex;
+      max-width: 100%;
       gap: 2px;
       padding: 2px;
       background: var(--bg-secondary);
       border-radius: 5px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      vertical-align: top;
     }
 
-    /* Column count is set inline per property (see balancedColumns), so a row
-       that would otherwise overflow splits into evenly filled rows instead of
-       wrapping and leaving a lone item stranded on its own row. */
+    /* An overflowing row goes full-width and pins every segment to a fraction of
+       the track, so the next one is always cut partway through. That half
+       segment at the edge is the cue that the row scrolls. A fixed px width
+       can't promise this: the panel is resizable, so any value divides evenly
+       at some width and the row would look complete. */
+    .seg.scrolls {
+      display: flex;
+      scroll-padding-left: 2px;
+    }
+
+    .seg.scrolls .seg-item { flex: 0 0 calc((100% - 10px) / 4.5); }
+
+    .seg::-webkit-scrollbar { display: none; }
+
+    /* Segments size to their label by default, with a shared minimum so short
+       values still line up. */
     .seg-item {
-      min-width: 0;
-      padding: 5px 4px;
+      flex: 0 0 auto;
+      min-width: 52px;
+      padding: 3px 6px;
+      font-size: 10px;
       text-align: center;
       border-radius: 3px;
       cursor: pointer;
@@ -92,8 +119,8 @@
 
     .seg-item:hover { background: var(--bg-hover); }
     .seg-item.on, .seg-item.on:hover {
-      background: var(--accent);
-      color: var(--accent-text);
+      background: var(--figma-color-bg-inverse, #2c2c2c);
+      color: var(--figma-color-text-oninverse, #ffffff);
       font-weight: 500;
     }
     .seg-item.disabled { opacity: 0.4; }
@@ -198,22 +225,6 @@
 
     .divider { height: 1px; background: var(--border); margin: 3px 0; }
 
-    /* Name filter ----------------------------------------------------------- */
-
-    input[type="text"] {
-      width: 100%;
-      padding: 6px 8px;
-      margin-bottom: 14px;
-      border: 1px solid var(--border);
-      border-radius: 5px;
-      font-size: 11px;
-      font-family: inherit;
-      background: var(--bg);
-      color: var(--text);
-    }
-
-    input[type="text"]::placeholder { color: var(--text-secondary); opacity: 0.7; }
-    input[type="text"]:focus { outline: none; border-color: var(--accent); }
   </style>
 </head>
 <body>
@@ -235,10 +246,10 @@
     var setCount = 0;
     var matchCount = 0;
     var hasSelection = false;
-    var nameQuery = '';
-    var nameDebounce = null;
 
     var triggers = {};     // propName -> trigger element, for menu anchoring
+    var segTracks = {};    // propName -> segmented track element, current render
+    var segScroll = {};    // propName -> scrollLeft, survives a re-render
     var menu = null;
     var backdrop = null;
 
@@ -250,7 +261,7 @@
     var lastContentHeight = 0;
 
     function post(message) { parent.postMessage({ pluginMessage: message }, '*'); }
-    function sendFilter() { post({ type: 'filter', filters: filters, nameQuery: nameQuery }); }
+    function sendFilter() { post({ type: 'filter', filters: filters }); }
 
     function selectedFor(name) { return filters[name] || []; }
 
@@ -285,21 +296,15 @@
 
     // -- rows ---------------------------------------------------------------
 
-    // Splits `count` items into the fewest rows of at most `maxPerRow`, then
-    // spreads them evenly across those rows so the last row is never a lone
-    // straggler (5 items -> 3+2, never 4+1).
-    function balancedColumns(count, maxPerRow) {
-      var rows = Math.ceil(count / maxPerRow);
-      return Math.ceil(count / rows);
-    }
-
     function segmentedRow(prop, counts) {
       var wrap = el('div', 'prop');
       wrap.appendChild(el('div', 'prop-label', prop.name + (prop.partial ? ' *' : '')));
 
       var seg = el('div', 'seg');
-      var cols = balancedColumns(prop.values.length + 1, 4);
-      seg.style.gridTemplateColumns = 'repeat(' + cols + ', 1fr)';
+      // render() rebuilds every row from scratch, which would reset a scrolled
+      // track to the far left. Remember the offset per property and restore it.
+      segTracks[prop.name] = seg;
+      seg.onscroll = function () { segScroll[prop.name] = seg.scrollLeft; };
 
       var any = el('div', 'seg-item' + (selectedFor(prop.name).length === 0 ? ' on' : ''), 'Any');
       any.onclick = function () { clearValue(prop.name); };
@@ -399,6 +404,7 @@
     function render() {
       closeMenu();
       triggers = {};
+      segTracks = {}; // segScroll is kept: the offsets outlive the elements
       root.innerHTML = '';
 
       if (!hasSelection) {
@@ -413,21 +419,6 @@
         return;
       }
 
-      var input = el('input');
-      input.type = 'text';
-      input.placeholder = 'Name contains (comma separated)';
-      input.value = nameQuery;
-      input.spellcheck = false;
-      input.autocomplete = 'off';
-      input.autocapitalize = 'off';
-      input.setAttribute('autocorrect', 'off');
-      input.oninput = function () {
-        nameQuery = input.value;
-        clearTimeout(nameDebounce);
-        nameDebounce = setTimeout(sendFilter, 220);
-      };
-      root.appendChild(input);
-
       schema.forEach(function (prop) {
         var counts = facets[prop.name] || {};
         root.appendChild(prop.values.length <= SEGMENTED_MAX
@@ -439,7 +430,32 @@
       syncHeight();
     }
 
+    // Mark the rows whose segments don't fit. Measured rather than counted:
+    // whether a row overflows depends on the panel width and the label lengths,
+    // so it has to be re-checked after every render and every window resize.
+    function syncSegOverflow() {
+      var segs = root.querySelectorAll('.seg');
+      for (var i = 0; i < segs.length; i++) {
+        var seg = segs[i];
+        seg.classList.remove('scrolls');
+        if (seg.scrollWidth > seg.clientWidth + 1) seg.classList.add('scrolls');
+      }
+    }
+
+    // Put each track back where the user left it. Runs after syncSegOverflow,
+    // since the .scrolls class changes how far a track can scroll.
+    function restoreSegScroll() {
+      for (var name in segTracks) {
+        var offset = segScroll[name];
+        if (!offset) continue;
+        var track = segTracks[name];
+        track.scrollLeft = Math.min(offset, track.scrollWidth - track.clientWidth);
+      }
+    }
+
     function syncHeight() {
+      syncSegOverflow();
+      restoreSegScroll();
       // #root's own 12px padding is already inside this measurement, so nothing
       // gets added on top of it; doing so left dead space at the bottom.
       var height = Math.ceil(root.getBoundingClientRect().height);
@@ -453,6 +469,16 @@
 
     document.addEventListener('keydown', function (event) {
       if (event.key === 'Escape' && openProp) { openProp = null; render(); }
+    });
+
+    // Dragging the panel wider or narrower changes which rows overflow.
+    window.addEventListener('resize', function () {
+      syncSegOverflow();
+      var height = Math.ceil(root.getBoundingClientRect().height);
+      if (height !== lastContentHeight) {
+        lastContentHeight = height;
+        post({ type: 'resize', height: height });
+      }
     });
 
     // -- manual resize --------------------------------------------------------
@@ -492,7 +518,6 @@
         setCount = msg.setCount;
         hasSelection = msg.hasSelection;
         filters = {};
-        nameQuery = '';
         openProp = null;
         render();
         return;

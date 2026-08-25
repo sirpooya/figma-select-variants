@@ -1,6 +1,6 @@
 {
-  "name": "Multiselect Filter",
-  "id": "multiselect-filter",
+  "name": "Smart Select Variants",
+  "id": "smart-select-variants",
   "api": "1.0.0",
   "main": "code.js",
   "ui": "ui.html",
