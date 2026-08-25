@@ -2,148 +2,365 @@
 <html>
 <head>
   <style>
+    :root {
+      --bg: var(--figma-color-bg, #ffffff);
+      --bg-secondary: var(--figma-color-bg-secondary, #f5f5f5);
+      --bg-hover: var(--figma-color-bg-hover, #f0f0f0);
+      --text: var(--figma-color-text, #333333);
+      --text-secondary: var(--figma-color-text-secondary, #8c8c8c);
+      --border: var(--figma-color-border, #e5e5e5);
+      --accent: var(--figma-color-bg-brand, #18a0fb);
+      --accent-text: var(--figma-color-text-onbrand, #ffffff);
+    }
+
+    * { box-sizing: border-box; }
+
     body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       margin: 0;
-      padding: 20px;
-      background: white;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 11px;
+      line-height: 1.4;
     }
-    
-    h3 {
-      margin: 0 0 16px 0;
-      color: #333;
-      font-size: 12px;
-      font-weight: 400;
+
+    #root { padding: 12px; }
+
+    .summary {
+      color: var(--text-secondary);
+      margin-bottom: 10px;
     }
-    
-    .input-group {
-      margin-bottom: 16px;
+
+    .empty {
+      color: var(--text-secondary);
+      padding: 24px 4px;
+      text-align: center;
     }
-    
-    input[type="text"] {
-      width: 100%;
-      padding: 8px 12px;
-      border: 1px solid #ddd;
-      border-radius: 4px;
-      font-size: 12px;
-      box-sizing: border-box;
-      color: #333;
-    }
-    
-    input[type="text"]::placeholder {
-      color: #ccc;
-    }
-    
-    input[type="text"]:focus {
-      outline: none;
-      border-color: #18a0fb;
-      box-shadow: 0 0 0 2px rgba(24, 160, 251, 0.2);
-      color: #333;
-    }
-    
-    .toggle-row {
+
+    /* Property dropdown ---------------------------------------------------- */
+
+    .prop { margin-bottom: 6px; }
+
+    .prop-head {
       display: flex;
       align-items: center;
-      gap: 8px;
-      margin-bottom: 16px;
-      font-size: 11px;
-      color: #333;
+      gap: 6px;
+      width: 100%;
+      padding: 6px 8px;
+      background: var(--bg-secondary);
+      border: 1px solid transparent;
+      border-radius: 4px;
       cursor: pointer;
       user-select: none;
     }
 
-    .toggle-switch {
-      position: relative;
-      width: 32px;
-      height: 16px;
-      border-radius: 16px;
-      background: #e5e5e5;
-      transition: background 0.2s;
-      flex-shrink: 0;
-    }
+    .prop-head:hover { background: var(--bg-hover); }
+    .prop.open .prop-head { border-color: var(--accent); }
 
-    .toggle-thumb {
-      position: absolute;
-      top: 1px;
-      left: 1px;
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      background: #ffffff;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.2);
-      transition: transform 0.2s;
-    }
-
-    .toggle-row.active .toggle-switch {
-      background: #18a0fb;
-    }
-
-    .toggle-row.active .toggle-thumb {
-      transform: translateX(16px);
-    }
-
-    button {
-      width: 100%;
-      padding: 10px 16px;
-      background: #18a0fb;
-      color: white;
-      border: none;
-      border-radius: 4px;
-      font-size: 12px;
+    .prop-name {
       font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 45%;
+    }
+
+    .prop-value {
+      flex: 1;
+      text-align: right;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .prop.active .prop-value { color: var(--accent); }
+
+    .caret {
+      flex-shrink: 0;
+      width: 8px;
+      height: 8px;
+      border-right: 1.5px solid var(--text-secondary);
+      border-bottom: 1.5px solid var(--text-secondary);
+      transform: rotate(45deg) translate(-2px, -2px);
+      transition: transform 0.15s;
+    }
+
+    .prop.open .caret { transform: rotate(225deg) translate(-1px, -1px); }
+
+    .prop-body {
+      display: none;
+      max-height: 168px;
+      overflow-y: auto;
+      margin-top: 2px;
+      padding: 2px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+
+    .prop.open .prop-body { display: block; }
+
+    .option {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 6px;
+      border-radius: 3px;
       cursor: pointer;
-      transition: background-color 0.2s;
+      user-select: none;
     }
-    
-    button:hover {
-      background: #0d8ce0;
+
+    .option:hover { background: var(--bg-hover); }
+    .option.disabled { opacity: 0.4; }
+
+    .box {
+      flex-shrink: 0;
+      width: 12px;
+      height: 12px;
+      border: 1px solid var(--text-secondary);
+      border-radius: 2px;
+      position: relative;
     }
-    
-    button:active {
-      background: #0a7bc7;
+
+    .option.checked .box {
+      background: var(--accent);
+      border-color: var(--accent);
     }
+
+    .option.checked .box::after {
+      content: '';
+      position: absolute;
+      left: 3px;
+      top: 0px;
+      width: 4px;
+      height: 8px;
+      border-right: 1.5px solid var(--accent-text);
+      border-bottom: 1.5px solid var(--accent-text);
+      transform: rotate(45deg);
+    }
+
+    .option-label {
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .option-count { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+
+    .divider { height: 1px; background: var(--border); margin: 3px 0; }
+
+    /* Name filter ---------------------------------------------------------- */
+
+    input[type="text"] {
+      width: 100%;
+      padding: 6px 8px;
+      margin-top: 8px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-size: 11px;
+      font-family: inherit;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    input[type="text"]::placeholder { color: var(--text-secondary); opacity: 0.7; }
+    input[type="text"]:focus { outline: none; border-color: var(--accent); }
+
+    /* Footer --------------------------------------------------------------- */
+
+    .footer {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .count { flex: 1; font-weight: 500; font-variant-numeric: tabular-nums; }
+    .count.zero { color: var(--text-secondary); font-weight: 400; }
+
+    .reset {
+      padding: 5px 10px;
+      background: transparent;
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-size: 11px;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .reset:hover { background: var(--bg-hover); color: var(--text); }
   </style>
 </head>
 <body>
-  <h3>Search in parent variants keeping your selection</h3>
-  
-  <div class="input-group">
-    <input type="text" id="searchInput" placeholder="MD, Accent, Default (comma separated)" />
-  </div>
-
-  <div class="toggle-row" id="matchExactRow">
-    <div class="toggle-switch">
-      <div class="toggle-thumb"></div>
-    </div>
-    <span class="toggle-label">Match exact</span>
-  </div>
-  
-  <button id="searchButton">Select Matching</button>
+  <div id="root"></div>
 
   <script>
-    let matchExact = false;
+    var schema = [];
+    var filters = {};      // { propName: [value, ...] }, empty array means Any
+    var facets = {};
+    var openProp = null;
+    var total = 0;
+    var setCount = 0;
+    var matchCount = 0;
+    var hasSelection = false;
+    var nameQuery = '';
+    var nameDebounce = null;
 
-    const matchExactRow = document.getElementById('matchExactRow');
-    matchExactRow.addEventListener('click', () => {
-      matchExact = !matchExact;
-      matchExactRow.classList.toggle('active', matchExact);
-    });
+    var root = document.getElementById('root');
 
-    document.getElementById('searchButton').onclick = () => {
-      const searchText = document.getElementById('searchInput').value.trim();
-      if (searchText) {
-        parent.postMessage({ pluginMessage: { type: 'search', text: searchText, matchExact } }, '*');
+    function post(message) {
+      parent.postMessage({ pluginMessage: message }, '*');
+    }
+
+    function sendFilter() {
+      post({ type: 'filter', filters: filters, nameQuery: nameQuery });
+    }
+
+    function activeCount(name) {
+      return (filters[name] || []).length;
+    }
+
+    function summaryFor(prop) {
+      var selected = filters[prop.name] || [];
+      if (selected.length === 0) return 'Any';
+      if (selected.length <= 2) return selected.join(', ');
+      return selected.length + ' selected';
+    }
+
+    function el(tag, className, text) {
+      var node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    function render() {
+      root.innerHTML = '';
+
+      if (!hasSelection) {
+        root.appendChild(el('div', 'empty', 'Select a component set, or layers inside variants, to start.'));
+        syncHeight();
+        return;
+      }
+
+      if (schema.length === 0) {
+        root.appendChild(el('div', 'empty', 'Nothing in the selection lives inside a component set.'));
+        syncHeight();
+        return;
+      }
+
+      var setsLabel = setCount > 1 ? setCount + ' component sets' : '1 component set';
+      root.appendChild(el('div', 'summary', total + ' in selection, ' + setsLabel));
+
+      schema.forEach(function (prop) {
+        var counts = facets[prop.name] || {};
+        var wrap = el('div', 'prop');
+        if (openProp === prop.name) wrap.className += ' open';
+        if (activeCount(prop.name) > 0) wrap.className += ' active';
+
+        var head = el('div', 'prop-head');
+        head.appendChild(el('div', 'prop-name', prop.name + (prop.partial ? ' *' : '')));
+        head.appendChild(el('div', 'prop-value', summaryFor(prop)));
+        head.appendChild(el('div', 'caret'));
+        head.onclick = function () {
+          openProp = openProp === prop.name ? null : prop.name;
+          render();
+        };
+        wrap.appendChild(head);
+
+        var body = el('div', 'prop-body');
+
+        var any = el('div', 'option' + (activeCount(prop.name) === 0 ? ' checked' : ''));
+        any.appendChild(el('div', 'box'));
+        any.appendChild(el('div', 'option-label', 'Any'));
+        any.onclick = function () {
+          filters[prop.name] = [];
+          render();
+          sendFilter();
+        };
+        body.appendChild(any);
+        body.appendChild(el('div', 'divider'));
+
+        prop.values.forEach(function (value) {
+          var count = counts[value] || 0;
+          var selected = (filters[prop.name] || []).indexOf(value) !== -1;
+          var option = el('div', 'option' + (selected ? ' checked' : '') + (count === 0 && !selected ? ' disabled' : ''));
+          option.appendChild(el('div', 'box'));
+          option.appendChild(el('div', 'option-label', value));
+          option.appendChild(el('div', 'option-count', String(count)));
+          option.onclick = function () {
+            var list = (filters[prop.name] || []).slice();
+            var idx = list.indexOf(value);
+            if (idx === -1) list.push(value); else list.splice(idx, 1);
+            filters[prop.name] = list;
+            render();
+            sendFilter();
+          };
+          body.appendChild(option);
+        });
+
+        wrap.appendChild(body);
+        root.appendChild(wrap);
+      });
+
+      var input = el('input');
+      input.type = 'text';
+      input.placeholder = 'Name contains (comma separated)';
+      input.value = nameQuery;
+      input.oninput = function () {
+        nameQuery = input.value;
+        clearTimeout(nameDebounce);
+        nameDebounce = setTimeout(sendFilter, 220);
+      };
+      root.appendChild(input);
+
+      var footer = el('div', 'footer');
+      footer.appendChild(el('div', 'count' + (matchCount === 0 ? ' zero' : ''), matchCount + ' of ' + total + ' selected'));
+      var reset = el('button', 'reset', 'Reset');
+      reset.onclick = function () {
+        filters = {};
+        nameQuery = '';
+        render();
+        post({ type: 'rebase' });
+      };
+      footer.appendChild(reset);
+      root.appendChild(footer);
+
+      syncHeight();
+    }
+
+    function syncHeight() {
+      post({ type: 'resize', height: root.offsetHeight + 24 });
+    }
+
+    onmessage = function (event) {
+      var msg = event.data.pluginMessage;
+      if (!msg) return;
+
+      if (msg.type === 'schema') {
+        schema = msg.properties;
+        total = msg.total;
+        setCount = msg.setCount;
+        hasSelection = msg.hasSelection;
+        filters = {};
+        nameQuery = '';
+        openProp = null;
+        render();
+        return;
+      }
+
+      if (msg.type === 'stats') {
+        matchCount = msg.matchCount;
+        total = msg.total;
+        facets = msg.facets;
+        render();
       }
     };
-
-    document.getElementById('searchInput').addEventListener('keypress', (e) => {
-      if (e.key === 'Enter') {
-        document.getElementById('searchButton').click();
-      }
-    });
-
-    // Focus on input when UI loads
-    document.getElementById('searchInput').focus();
   </script>
 </body>
 </html>
