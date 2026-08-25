@@ -27,10 +27,7 @@
 
     #root { padding: 12px; }
 
-    .summary {
-      color: var(--text-secondary);
-      margin-bottom: 10px;
-    }
+    .summary { color: var(--text-secondary); margin-bottom: 10px; }
 
     .empty {
       color: var(--text-secondary);
@@ -38,11 +35,43 @@
       text-align: center;
     }
 
-    /* Property dropdown ---------------------------------------------------- */
+    .prop { margin-bottom: 8px; }
+    .prop-label { color: var(--text-secondary); margin-bottom: 4px; }
 
-    .prop { margin-bottom: 6px; }
+    /* Segmented control, used when a property has few values ---------------- */
 
-    .prop-head {
+    .seg {
+      display: flex;
+      gap: 2px;
+      padding: 2px;
+      background: var(--bg-secondary);
+      border-radius: 5px;
+    }
+
+    .seg-item {
+      flex: 1 1 0;
+      min-width: 0;
+      padding: 5px 4px;
+      text-align: center;
+      border-radius: 3px;
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .seg-item:hover { background: var(--bg-hover); }
+    .seg-item.on, .seg-item.on:hover {
+      background: var(--accent);
+      color: var(--accent-text);
+      font-weight: 500;
+    }
+    .seg-item.disabled { opacity: 0.4; }
+
+    /* Dropdown trigger ------------------------------------------------------ */
+
+    .trigger {
       display: flex;
       align-items: center;
       gap: 6px;
@@ -50,56 +79,49 @@
       padding: 6px 8px;
       background: var(--bg-secondary);
       border: 1px solid transparent;
-      border-radius: 4px;
+      border-radius: 5px;
       cursor: pointer;
       user-select: none;
     }
 
-    .prop-head:hover { background: var(--bg-hover); }
-    .prop.open .prop-head { border-color: var(--accent); }
+    .trigger:hover { background: var(--bg-hover); }
+    .trigger.open { border-color: var(--accent); }
 
-    .prop-name {
-      font-weight: 500;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 45%;
-    }
-
-    .prop-value {
+    .trigger-value {
       flex: 1;
-      text-align: right;
-      color: var(--text-secondary);
+      min-width: 0;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .prop.active .prop-value { color: var(--accent); }
+    .trigger.set .trigger-value { color: var(--accent); font-weight: 500; }
+    .trigger.unset .trigger-value { color: var(--text-secondary); }
 
     .caret {
       flex-shrink: 0;
-      width: 8px;
-      height: 8px;
+      width: 7px;
+      height: 7px;
       border-right: 1.5px solid var(--text-secondary);
       border-bottom: 1.5px solid var(--text-secondary);
       transform: rotate(45deg) translate(-2px, -2px);
-      transition: transform 0.15s;
     }
 
-    .prop.open .caret { transform: rotate(225deg) translate(-1px, -1px); }
+    /* Floating menu --------------------------------------------------------- */
 
-    .prop-body {
-      display: none;
-      max-height: 168px;
+    .backdrop { position: fixed; inset: 0; z-index: 10; }
+
+    .menu {
+      position: absolute;
+      z-index: 11;
+      max-height: 200px;
       overflow-y: auto;
-      margin-top: 2px;
-      padding: 2px;
+      padding: 3px;
+      background: var(--bg);
       border: 1px solid var(--border);
-      border-radius: 4px;
+      border-radius: 5px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
     }
-
-    .prop.open .prop-body { display: block; }
 
     .option {
       display: flex;
@@ -115,24 +137,21 @@
     .option.disabled { opacity: 0.4; }
 
     .box {
+      position: relative;
       flex-shrink: 0;
       width: 12px;
       height: 12px;
       border: 1px solid var(--text-secondary);
       border-radius: 2px;
-      position: relative;
     }
 
-    .option.checked .box {
-      background: var(--accent);
-      border-color: var(--accent);
-    }
+    .option.checked .box { background: var(--accent); border-color: var(--accent); }
 
     .option.checked .box::after {
       content: '';
       position: absolute;
       left: 3px;
-      top: 0px;
+      top: 0;
       width: 4px;
       height: 8px;
       border-right: 1.5px solid var(--accent-text);
@@ -142,23 +161,22 @@
 
     .option-label {
       flex: 1;
+      min-width: 0;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .option-count { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
-
     .divider { height: 1px; background: var(--border); margin: 3px 0; }
 
-    /* Name filter ---------------------------------------------------------- */
+    /* Name filter ----------------------------------------------------------- */
 
     input[type="text"] {
       width: 100%;
       padding: 6px 8px;
-      margin-top: 8px;
+      margin-top: 4px;
       border: 1px solid var(--border);
-      border-radius: 4px;
+      border-radius: 5px;
       font-size: 11px;
       font-family: inherit;
       background: var(--bg);
@@ -168,7 +186,7 @@
     input[type="text"]::placeholder { color: var(--text-secondary); opacity: 0.7; }
     input[type="text"]:focus { outline: none; border-color: var(--accent); }
 
-    /* Footer --------------------------------------------------------------- */
+    /* Footer ---------------------------------------------------------------- */
 
     .footer {
       display: flex;
@@ -187,7 +205,7 @@
       background: transparent;
       color: var(--text-secondary);
       border: 1px solid var(--border);
-      border-radius: 4px;
+      border-radius: 5px;
       font-size: 11px;
       font-family: inherit;
       cursor: pointer;
@@ -200,8 +218,12 @@
   <div id="root"></div>
 
   <script>
+    // A property with this many values or fewer is rendered as a segmented
+    // control instead of a dropdown.
+    var SEGMENTED_MAX = 3;
+
     var schema = [];
-    var filters = {};      // { propName: [value, ...] }, empty array means Any
+    var filters = {};      // { propName: [value, ...] }, empty means Any
     var facets = {};
     var openProp = null;
     var total = 0;
@@ -211,22 +233,19 @@
     var nameQuery = '';
     var nameDebounce = null;
 
+    var triggers = {};     // propName -> trigger element, for menu anchoring
+    var menu = null;
+    var backdrop = null;
+
     var root = document.getElementById('root');
 
-    function post(message) {
-      parent.postMessage({ pluginMessage: message }, '*');
-    }
+    function post(message) { parent.postMessage({ pluginMessage: message }, '*'); }
+    function sendFilter() { post({ type: 'filter', filters: filters, nameQuery: nameQuery }); }
 
-    function sendFilter() {
-      post({ type: 'filter', filters: filters, nameQuery: nameQuery });
-    }
-
-    function activeCount(name) {
-      return (filters[name] || []).length;
-    }
+    function selectedFor(name) { return filters[name] || []; }
 
     function summaryFor(prop) {
-      var selected = filters[prop.name] || [];
+      var selected = selectedFor(prop.name);
       if (selected.length === 0) return 'Any';
       if (selected.length <= 2) return selected.join(', ');
       return selected.length + ' selected';
@@ -239,7 +258,126 @@
       return node;
     }
 
+    function toggleValue(name, value) {
+      var list = selectedFor(name).slice();
+      var idx = list.indexOf(value);
+      if (idx === -1) list.push(value); else list.splice(idx, 1);
+      filters[name] = list;
+      render();
+      sendFilter();
+    }
+
+    function clearValue(name) {
+      filters[name] = [];
+      render();
+      sendFilter();
+    }
+
+    // -- rows ---------------------------------------------------------------
+
+    function segmentedRow(prop, counts) {
+      var wrap = el('div', 'prop');
+      wrap.appendChild(el('div', 'prop-label', prop.name + (prop.partial ? ' *' : '')));
+
+      var seg = el('div', 'seg');
+      var any = el('div', 'seg-item' + (selectedFor(prop.name).length === 0 ? ' on' : ''), 'Any');
+      any.onclick = function () { clearValue(prop.name); };
+      seg.appendChild(any);
+
+      prop.values.forEach(function (value) {
+        var on = selectedFor(prop.name).indexOf(value) !== -1;
+        var dead = !on && (counts[value] || 0) === 0;
+        var item = el('div', 'seg-item' + (on ? ' on' : '') + (dead ? ' disabled' : ''), value);
+        item.title = value;
+        item.onclick = function () { toggleValue(prop.name, value); };
+        seg.appendChild(item);
+      });
+
+      wrap.appendChild(seg);
+      return wrap;
+    }
+
+    function dropdownRow(prop) {
+      var wrap = el('div', 'prop');
+      wrap.appendChild(el('div', 'prop-label', prop.name + (prop.partial ? ' *' : '')));
+
+      var isSet = selectedFor(prop.name).length > 0;
+      var trigger = el('div', 'trigger ' + (isSet ? 'set' : 'unset') + (openProp === prop.name ? ' open' : ''));
+      trigger.appendChild(el('div', 'trigger-value', summaryFor(prop)));
+      trigger.appendChild(el('div', 'caret'));
+      trigger.onclick = function (event) {
+        event.stopPropagation();
+        openProp = openProp === prop.name ? null : prop.name;
+        render();
+      };
+
+      triggers[prop.name] = trigger;
+      wrap.appendChild(trigger);
+      return wrap;
+    }
+
+    // -- floating menu ------------------------------------------------------
+
+    function closeMenu() {
+      if (menu) { menu.remove(); menu = null; }
+      if (backdrop) { backdrop.remove(); backdrop = null; }
+    }
+
+    function syncMenu() {
+      closeMenu();
+      if (!openProp) return;
+
+      var prop = null;
+      for (var i = 0; i < schema.length; i++) if (schema[i].name === openProp) prop = schema[i];
+      var anchor = triggers[openProp];
+      if (!prop || !anchor) { openProp = null; return; }
+
+      var counts = facets[prop.name] || {};
+
+      backdrop = el('div', 'backdrop');
+      backdrop.onclick = function () { openProp = null; render(); };
+      document.body.appendChild(backdrop);
+
+      menu = el('div', 'menu');
+
+      var any = el('div', 'option' + (selectedFor(prop.name).length === 0 ? ' checked' : ''));
+      any.appendChild(el('div', 'box'));
+      any.appendChild(el('div', 'option-label', 'Any'));
+      any.onclick = function () { clearValue(prop.name); };
+      menu.appendChild(any);
+      menu.appendChild(el('div', 'divider'));
+
+      prop.values.forEach(function (value) {
+        var on = selectedFor(prop.name).indexOf(value) !== -1;
+        var dead = !on && (counts[value] || 0) === 0;
+        var option = el('div', 'option' + (on ? ' checked' : '') + (dead ? ' disabled' : ''));
+        option.appendChild(el('div', 'box'));
+        option.appendChild(el('div', 'option-label', value));
+        option.title = value;
+        option.onclick = function () { toggleValue(prop.name, value); };
+        menu.appendChild(option);
+      });
+
+      document.body.appendChild(menu);
+
+      var rect = anchor.getBoundingClientRect();
+      menu.style.width = rect.width + 'px';
+      menu.style.left = (rect.left + window.scrollX) + 'px';
+      menu.style.top = (rect.bottom + window.scrollY + 3) + 'px';
+
+      // The panel can grow to fit the menu; if it would overflow even the
+      // maximum window height, flip it above the trigger instead.
+      var below = rect.bottom + window.scrollY + 3 + menu.offsetHeight + 12;
+      if (below > 560 && rect.top - menu.offsetHeight - 3 > 0) {
+        menu.style.top = (rect.top + window.scrollY - menu.offsetHeight - 3) + 'px';
+      }
+    }
+
+    // -- render -------------------------------------------------------------
+
     function render() {
+      closeMenu();
+      triggers = {};
       root.innerHTML = '';
 
       if (!hasSelection) {
@@ -259,53 +397,9 @@
 
       schema.forEach(function (prop) {
         var counts = facets[prop.name] || {};
-        var wrap = el('div', 'prop');
-        if (openProp === prop.name) wrap.className += ' open';
-        if (activeCount(prop.name) > 0) wrap.className += ' active';
-
-        var head = el('div', 'prop-head');
-        head.appendChild(el('div', 'prop-name', prop.name + (prop.partial ? ' *' : '')));
-        head.appendChild(el('div', 'prop-value', summaryFor(prop)));
-        head.appendChild(el('div', 'caret'));
-        head.onclick = function () {
-          openProp = openProp === prop.name ? null : prop.name;
-          render();
-        };
-        wrap.appendChild(head);
-
-        var body = el('div', 'prop-body');
-
-        var any = el('div', 'option' + (activeCount(prop.name) === 0 ? ' checked' : ''));
-        any.appendChild(el('div', 'box'));
-        any.appendChild(el('div', 'option-label', 'Any'));
-        any.onclick = function () {
-          filters[prop.name] = [];
-          render();
-          sendFilter();
-        };
-        body.appendChild(any);
-        body.appendChild(el('div', 'divider'));
-
-        prop.values.forEach(function (value) {
-          var count = counts[value] || 0;
-          var selected = (filters[prop.name] || []).indexOf(value) !== -1;
-          var option = el('div', 'option' + (selected ? ' checked' : '') + (count === 0 && !selected ? ' disabled' : ''));
-          option.appendChild(el('div', 'box'));
-          option.appendChild(el('div', 'option-label', value));
-          option.appendChild(el('div', 'option-count', String(count)));
-          option.onclick = function () {
-            var list = (filters[prop.name] || []).slice();
-            var idx = list.indexOf(value);
-            if (idx === -1) list.push(value); else list.splice(idx, 1);
-            filters[prop.name] = list;
-            render();
-            sendFilter();
-          };
-          body.appendChild(option);
-        });
-
-        wrap.appendChild(body);
-        root.appendChild(wrap);
+        root.appendChild(prop.values.length <= SEGMENTED_MAX
+          ? segmentedRow(prop, counts)
+          : dropdownRow(prop));
       });
 
       var input = el('input');
@@ -325,18 +419,29 @@
       reset.onclick = function () {
         filters = {};
         nameQuery = '';
+        openProp = null;
         render();
         post({ type: 'rebase' });
       };
       footer.appendChild(reset);
       root.appendChild(footer);
 
+      syncMenu();
       syncHeight();
     }
 
     function syncHeight() {
-      post({ type: 'resize', height: root.offsetHeight + 24 });
+      var height = root.offsetHeight + 24;
+      if (menu) {
+        var needed = menu.offsetTop + menu.offsetHeight + 12;
+        if (needed > height) height = needed;
+      }
+      post({ type: 'resize', height: height });
     }
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && openProp) { openProp = null; render(); }
+    });
 
     onmessage = function (event) {
       var msg = event.data.pluginMessage;

@@ -41,7 +41,7 @@ component set in a Figma file.
 - `{ type: 'schema', properties, total, setCount, hasSelection }` - the property list to
   render. Sent when the base changes.
 - `{ type: 'stats', matchCount, total, facets }` - facets is
-  `{ propName: { value: count } }`, the per-value counts used to dim dead options.
+  `{ propName: { value: count } }`, used only to dim values that would match nothing.
 
 ## Two invariants that are easy to break
 
@@ -77,7 +77,12 @@ user's next real change.
 - Themed with `figma-color-*` CSS variables (`themeColors: true` in `showUI`), each with
   a light-mode fallback in the `var()`. Keep the fallbacks.
 - The panel re-renders wholesale from state on every change. Keep it that way, it is
-  small enough and avoids partial-update bugs.
+  small enough and avoids partial-update bugs. The floating menu is rebuilt and
+  repositioned by `syncMenu` at the end of every render, so it survives a re-render
+  while staying open (needed for multi-select).
+- A property with `SEGMENTED_MAX` values or fewer renders as a segmented control,
+  anything longer as a dropdown. Do not show per-value match counts: the facet numbers
+  are only there to dim values that would match nothing.
 - Width is fixed at 268. Height is driven by the UI measuring `#root` and posting
   `resize`, clamped in `code.js`.
 

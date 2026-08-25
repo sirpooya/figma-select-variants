@@ -22,10 +22,13 @@ Each dropdown is multi-select and defaults to **Any**.
 - Within one property the values are OR: `Size = MD, LG`.
 - Across properties they are AND: `Size = MD, LG` **and** `Style = Accent`.
 
-### Live counts
+### Controls
 
-Every value shows how many items it would yield given the other active filters, so
-options that lead nowhere are dimmed. The footer shows `matched of total`.
+A property with three values or fewer renders as a segmented control, so the values
+are one click away. Anything longer renders as a dropdown. Both are multi-select.
+
+Values that would yield nothing given the other active filters are dimmed. The footer
+shows `matched of total`.
 
 ### The filter base
 
